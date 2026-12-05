@@ -1,0 +1,68 @@
+MiniWeb Reloaded
+================
+
+Versione di MiniWeb (https://sourceforge.net/projects/miniweb/, SVN r208)
+con due aggiunte e alcune correzioni.
+
+AVVIO
+-----
+Avvia miniweb.exe (doppio clic o da prompt). All'avvio compare l'elenco
+delle interfacce di rete attive:
+
+  0) Tutte le interfacce (0.0.0.0)
+  1) 192.168.1.10     Ethernet
+  2) 127.0.0.1        Loopback Pseudo-Interface 1
+  Scegli l'interfaccia su cui mettere in ascolto il server [0-2, Invio = 0]:
+
+Scrivi il numero e premi Invio. Il server mostra poi l'indirizzo da aprire
+nel browser, per esempio http://192.168.1.10/
+
+Opzioni utili (per non dover scegliere ogni volta, es. in un collegamento):
+  -i 1              usa l'interfaccia n. 1 dell'elenco
+  -i 192.168.1.10   usa l'interfaccia con questo indirizzo
+  -i all            tutte le interfacce
+  -I                mostra l'elenco delle interfacce ed esce
+  -p 8080           porta (predefinita 80)
+  -x                non permettere di eliminare i file dalla pagina
+  -h                tutte le opzioni
+
+Nota: la porta 80 su Windows puo' essere gia' occupata (es. IIS/Skype) o
+bloccata dal firewall. Al primo avvio Windows chiede se consentire
+l'accesso alla rete: consenti almeno le reti private.
+
+CARICARE E SCARICARE FILE
+-------------------------
+Apri la pagina del server: trascina i file nel riquadro (o cliccalo per
+sceglierli). Ogni file mostra la barra di avanzamento; a fine caricamento
+compare nell'elenco con il link completo, es.
+
+  http://192.168.1.10/files/firmware_v2.bin
+
+da usare sui dispositivi di rete (wget, curl, TFTP-HTTP, browser...).
+La pagina non usa nessuna risorsa esterna: funziona anche su reti senza
+internet. L'elenco si aggiorna da solo ogni 10 secondi.
+
+I file finiscono nella cartella htdocs\files accanto all'eseguibile: puoi
+anche copiarceli a mano. I nomi vengono resi "sicuri" per i dispositivi:
+restano solo lettere, numeri, punto, trattino e trattino basso (gli spazi e
+le lettere accentate diventano "_"). Se un file con lo stesso nome esiste
+gia', il nuovo diventa nome_1.ext, nome_2.ext ...
+
+CORREZIONI RISPETTO ALL'ORIGINALE
+---------------------------------
+- Upload multipart riscritto: quello originale si bloccava e non salvava
+  nulla (provato), e su Windows creava i file in sola lettura.
+- I caricamenti interrotti non lasciano file a meta' (si scrive su un .part
+  che viene rinominato solo a upload completo).
+- Chiuso un buco di sicurezza: un indirizzo come /~C:/Windows/win.ini
+  permetteva di leggere qualsiasi file del PC; bloccato anche /%2e%2e/.
+- Gestito "Expect: 100-continue" (curl, alcuni client).
+- Corretto un errore di link (_mwDecodeCharacter inline) e alcuni cast
+  puntatore/intero che rompevano la build a 64 bit.
+- Content-Length fino a 4 GB nei download.
+
+COMPILARE
+---------
+Linux:                 make
+Windows da Linux:      make win     (serve mingw-w64)
+Windows con MinGW:     make WINDIR=1

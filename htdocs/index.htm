@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniWeb - File</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Segoe UI, Roboto, Helvetica, Arial, sans-serif; background: #f4f5f7; color: #1f2328; }
+  header { background: #1f3b57; color: #fff; padding: 14px 20px; }
+  header h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  header .addr { margin-top: 4px; font-size: 13px; opacity: .85; }
+  main { max-width: 900px; margin: 0 auto; padding: 20px; }
+  .card { background: #fff; border: 1px solid #d8dde3; border-radius: 8px; padding: 18px; margin-bottom: 20px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  #drop { border: 2px dashed #9aa7b4; border-radius: 8px; padding: 28px 12px; text-align: center; color: #57606a; cursor: pointer; }
+  #drop.over { border-color: #2f6fb0; background: #eef5fc; color: #1f3b57; }
+  #drop strong { color: #2f6fb0; }
+  #picker { display: none; }
+  .up { margin-top: 10px; font-size: 14px; }
+  .up .bar { height: 6px; background: #e4e8ec; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .up .bar div { height: 100%; width: 0; background: #2f6fb0; }
+  .up.ok .bar div { background: #2e8b57; }
+  .up.err { color: #b42318; }
+  .up.err .bar div { background: #b42318; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #eceff2; vertical-align: middle; }
+  th { font-weight: 600; color: #57606a; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  td.num { white-space: nowrap; color: #57606a; }
+  td .url { display: block; font-family: Consolas, monospace; font-size: 12px; color: #57606a; word-break: break-all; }
+  a { color: #2f6fb0; text-decoration: none; font-weight: 600; word-break: break-all; }
+  a:hover { text-decoration: underline; }
+  button { font: inherit; font-size: 13px; padding: 4px 10px; border: 1px solid #c4ccd4; background: #fff; border-radius: 5px; cursor: pointer; white-space: nowrap; }
+  button:hover { background: #f0f3f6; }
+  button.del { color: #b42318; }
+  .empty { color: #57606a; font-style: italic; padding: 10px 0; }
+  .actions { white-space: nowrap; text-align: right; }
+  #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1f2328; color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 14px; display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MiniWeb &middot; file condivisi</h1>
+  <div class="addr" id="addr">&nbsp;</div>
+</header>
+<main>
+  <section class="card">
+    <h2>Carica file</h2>
+    <div id="drop">Trascina qui i file oppure <strong>clicca per sceglierli</strong></div>
+    <input type="file" id="picker" multiple>
+    <div id="uploads"></div>
+  </section>
+  <section class="card">
+    <h2>File disponibili per il download</h2>
+    <div id="list"><div class="empty">Caricamento&hellip;</div></div>
+  </section>
+</main>
+<div id="toast"></div>
+<script>
+(function () {
+  var listEl = document.getElementById('list');
+  var drop = document.getElementById('drop');
+  var picker = document.getElementById('picker');
+  var uploadsEl = document.getElementById('uploads');
+  var base = location.protocol + '//' + location.host + '/';
+  var queue = [], busy = false, canDelete = false;
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function size(n) {
+    var u = ['B', 'KB', 'MB', 'GB', 'TB'], i = 0;
+    while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+    return (i ? n.toFixed(1) : n) + ' ' + u[i];
+  }
+  function date(t) {
+    var d = new Date(t * 1000);
+    function p(x) { return (x < 10 ? '0' : '') + x; }
+    return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function toast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg; t.style.display = 'block';
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(function () { t.style.display = 'none'; }, 1800);
+  }
+  function get(url, cb) {
+    var x = new XMLHttpRequest();
+    x.open('GET', url + (url.indexOf('?') < 0 ? '?' : '&') + '_=' + Date.now());
+    x.onload = function () { try { cb(JSON.parse(x.responseText)); } catch (e) { cb(null); } };
+    x.onerror = function () { cb(null); };
+    x.send();
+  }
+
+  function render(data) {
+    if (!data) { listEl.innerHTML = '<div class="empty">Impossibile leggere l\'elenco dei file.</div>'; return; }
+    canDelete = data.canDelete;
+    var files = data.files.sort(function (a, b) { return b.mtime - a.mtime; });
+    if (!files.length) { listEl.innerHTML = '<div class="empty">Nessun file caricato.</div>'; return; }
+    var h = '<table><tr><th>File</th><th>Dimensione</th><th>Caricato</th><th></th></tr>';
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i];
+      var url = base + data.dir + '/' + encodeURIComponent(f.name);
+      h += '<tr><td><a href="' + esc(url) + '" download>' + esc(f.name) + '</a>' +
+           '<span class="url">' + esc(url) + '</span></td>' +
+           '<td class="num">' + size(f.size) + '</td>' +
+           '<td class="num">' + date(f.mtime) + '</td>' +
+           '<td class="actions"><button data-copy="' + esc(url) + '">Copia link</button> ' +
+           (canDelete ? '<button class="del" data-del="' + esc(f.name) + '">Elimina</button>' : '') +
+           '</td></tr>';
+    }
+    listEl.innerHTML = h + '</table>';
+  }
+  function refresh() { get('/api/files', render); }
+
+  function copy(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { toast('Link copiato'); });
+      return;
+    }
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Link copiato'); } catch (e) { prompt('Copia il link:', text); }
+    document.body.removeChild(ta);
+  }
+
+  listEl.onclick = function (e) {
+    var b = e.target;
+    if (b.getAttribute('data-copy')) copy(b.getAttribute('data-copy'));
+    var name = b.getAttribute('data-del');
+    if (name && confirm('Eliminare ' + name + '?')) {
+      get('/api/delete?name=' + encodeURIComponent(name), function (r) {
+        toast(r && r.ok ? 'File eliminato' : 'Impossibile eliminare il file');
+        refresh();
+      });
+    }
+  };
+
+  function enqueue(files) {
+    for (var i = 0; i < files.length; i++) {
+      var row = document.createElement('div');
+      row.className = 'up';
+      row.innerHTML = '<span></span><div class="bar"><div></div></div>';
+      row.firstChild.textContent = files[i].name + ' - in attesa';
+      uploadsEl.appendChild(row);
+      queue.push({ file: files[i], row: row });
+    }
+    next();
+  }
+  function next() {
+    if (busy || !queue.length) return;
+    busy = true;
+    var item = queue.shift(), row = item.row, label = row.firstChild, bar = row.lastChild.firstChild;
+    var fd = new FormData();
+    fd.append('file', item.file, item.file.name);
+    var x = new XMLHttpRequest();
+    x.open('POST', '/api/upload');
+    x.upload.onprogress = function (e) {
+      if (!e.lengthComputable) return;
+      var p = Math.round(e.loaded * 100 / e.total);
+      bar.style.width = p + '%';
+      label.textContent = item.file.name + ' - ' + p + '% di ' + size(e.total);
+    };
+    function done(ok) {
+      row.className = 'up ' + (ok ? 'ok' : 'err');
+      bar.style.width = '100%';
+      label.textContent = item.file.name + (ok ? ' - caricato' : ' - errore durante il caricamento');
+      if (ok) setTimeout(function () { if (row.parentNode) row.parentNode.removeChild(row); }, 4000);
+      busy = false;
+      refresh();
+      next();
+    }
+    x.onload = function () {
+      var data = null;
+      try { data = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status === 200 && data) { render(data); done(true); } else done(false);
+    };
+    x.onerror = function () { done(false); };
+    x.send(fd);
+  }
+
+  drop.onclick = function () { picker.click(); };
+  picker.onchange = function () { enqueue(picker.files); picker.value = ''; };
+  drop.ondragover = function (e) { e.preventDefault(); drop.className = 'over'; };
+  drop.ondragleave = function () { drop.className = ''; };
+  drop.ondrop = function (e) { e.preventDefault(); drop.className = ''; enqueue(e.dataTransfer.files); };
+  document.ondragover = function (e) { e.preventDefault(); };
+  document.ondrop = function (e) { e.preventDefault(); };
+
+  get('/api/info', function (info) {
+    if (!info || !info.addresses.length) return;
+    var a = [];
+    for (var i = 0; i < info.addresses.length; i++) a.push('http://' + info.addresses[i] + (info.port == 80 ? '' : ':' + info.port) + '/');
+    document.getElementById('addr').textContent = 'Raggiungibile su: ' + a.join('  ·  ');
+  });
+  refresh();
+  setInterval(refresh, 10000);
+})();
+</script>
+</body>
+</html>

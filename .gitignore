@@ -1,0 +1,29 @@
+# Build output
+*.o
+*.obj
+*.exe
+*.dll
+*.so
+*.a
+*.lib
+miniweb
+httpd
+Debug/
+Release/
+x64/
+
+# Files uploaded while testing the server
+htdocs/files/*
+!htdocs/files/.gitkeep
+*.part
+
+# Logs
+*.log
+
+# Editors / OS
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+.DS_Store

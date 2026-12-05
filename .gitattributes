@@ -1,0 +1,2 @@
+# Keep files byte-for-byte as they are (the upstream sources use CRLF line endings)
+* -text
