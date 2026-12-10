@@ -191,7 +191,7 @@ int mwGetHttpDateTime(time_t timer, char *buf, int bufsize)
 void mwInitParam(HttpParam* hp)
 {
 	memset(hp, 0, sizeof(HttpParam));
-	hp->httpPort = 80;
+	hp->httpPort = 8000;
 	hp->tmSocketExpireTime = 60;
 	hp->maxClients = HTTP_MAX_CLIENTS;
 }
