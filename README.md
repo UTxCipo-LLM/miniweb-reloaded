@@ -25,12 +25,12 @@ Per non dover scegliere ogni volta (es. in un collegamento):
 | `-i 192.168.1.10` | usa l'interfaccia con questo indirizzo |
 | `-i all` | tutte le interfacce |
 | `-I` | mostra l'elenco delle interfacce ed esce |
-| `-p 8080` | porta (predefinita 80) |
+| `-p 8080` | porta (predefinita 8000) |
 | `-x` | non permettere di eliminare i file dalla pagina |
 | `-h` | tutte le opzioni |
 
 ### Caricamento file dalla pagina web
-Aprendo l'indirizzo del server nel browser si trascinano i file nel riquadro (o si clicca per sceglierli). Ogni file ha la sua barra di avanzamento e a fine caricamento compare nell'elenco con il link completo, pronto per i dispositivi (wget, curl, browser…), per esempio `http://192.168.1.10/files/firmware_v2.bin`.
+Aprendo l'indirizzo del server nel browser si trascinano i file nel riquadro (o si clicca per sceglierli). Ogni file ha la sua barra di avanzamento e a fine caricamento compare nell'elenco con il link completo, pronto per i dispositivi (wget, curl, browser…), per esempio `http://192.168.1.10:8000/files/firmware_v2.bin`.
 
 - I file finiscono in `htdocs\files` accanto all'eseguibile (si possono anche copiare a mano).
 - I nomi vengono resi "sicuri" (solo lettere, numeri, `.`, `-`, `_`); se il nome esiste già il nuovo file diventa `nome_1.ext`, `nome_2.ext`…
@@ -53,7 +53,7 @@ Aprendo l'indirizzo del server nel browser si trascinano i file nel riquadro (o 
 | Windows, da Linux (serve mingw-w64) | `make win` |
 | Windows con MinGW | `make WINDIR=1` |
 
-Nota: la porta 80 su Windows può essere già occupata o bloccata dal firewall; al primo avvio Windows chiede se consentire l'accesso alla rete (consenti almeno le reti private).
+Nota: se la porta 8000 è già occupata da un altro programma si sceglie un'altra porta con `-p`; al primo avvio Windows chiede se consentire l'accesso alla rete (consenti almeno le reti private).
 
 ## Licenza e crediti
 

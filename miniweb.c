@@ -594,7 +594,7 @@ int main(int argc,char* argv[])
 	//fill in default settings
 	mwInitParam(&httpParam);
 	httpParam.maxClients=32;
-	httpParam.httpPort = 80;
+	httpParam.httpPort = 8000;
 	GetFullPath(httpParam.pchWebPath, argv[0], "htdocs");
 #ifndef DISABLE_BASIC_WWWAUTH
 	httpParam.pxAuthHandler = authHandlerList;
@@ -617,7 +617,7 @@ int main(int argc,char* argv[])
 						       "		-i	: interface to listen on: number from the list (-I),\n"
 						       "		  	  IP address, or 'all' [default: ask at start-up]\n"
 						       "		-I	: list network interfaces and exit\n"
-						       "		-p	: specifiy http port [default 80]\n"
+						       "		-p	: specify http port [default 8000]\n"
 						       "		-r	: specify http document directory [default htdocs]\n"
 						       "		-l	: specify log file\n"
 						       "		-m	: specifiy max clients [default 32]\n"
