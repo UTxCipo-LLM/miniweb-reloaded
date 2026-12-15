@@ -36,6 +36,27 @@
   .empty { color: #57606a; font-style: italic; padding: 10px 0; }
   .actions { white-space: nowrap; text-align: right; }
   #toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #1f2328; color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 14px; display: none; }
+  /* Smartphone: ogni file diventa una scheda (nome a tutta larghezza, poi dettagli e pulsanti) */
+  @media (max-width: 640px) {
+    header { padding: 12px 14px; }
+    header h1 { font-size: 18px; }
+    header .addr { word-break: break-all; }
+    main { padding: 12px 10px; }
+    .card { padding: 14px 12px; margin-bottom: 12px; }
+    #drop { padding: 22px 10px; }
+    table, tbody, tr, td { display: block; }
+    tr.head { display: none; }
+    tr.file { display: flex; flex-wrap: wrap; align-items: center; padding: 12px 0; border-bottom: 1px solid #eceff2; }
+    tr.file:last-child { border-bottom: 0; }
+    tr.file td { border: 0; padding: 0; }
+    td.name { flex: 1 1 100%; margin-bottom: 6px; font-size: 15px; }
+    td .url { margin-top: 2px; font-size: 11px; }
+    td.num { font-size: 13px; }
+    td.size::after { content: "\00b7"; margin: 0 6px; }
+    td.actions { flex: 1 1 100%; text-align: left; margin-top: 8px; }
+    td.actions button { padding: 8px 14px; font-size: 14px; margin-right: 6px; }
+    #toast { bottom: 24px; max-width: 90%; text-align: center; }
+  }
 </style>
 </head>
 <body>
@@ -99,14 +120,14 @@
     canDelete = data.canDelete;
     var files = data.files.sort(function (a, b) { return b.mtime - a.mtime; });
     if (!files.length) { listEl.innerHTML = '<div class="empty">Nessun file caricato.</div>'; return; }
-    var h = '<table><tr><th>File</th><th>Dimensione</th><th>Caricato</th><th></th></tr>';
+    var h = '<table><tr class="head"><th>File</th><th>Dimensione</th><th>Caricato</th><th></th></tr>';
     for (var i = 0; i < files.length; i++) {
       var f = files[i];
       var url = base + data.dir + '/' + encodeURIComponent(f.name);
-      h += '<tr><td><a href="' + esc(url) + '" download>' + esc(f.name) + '</a>' +
+      h += '<tr class="file"><td class="name"><a href="' + esc(url) + '" download>' + esc(f.name) + '</a>' +
            '<span class="url">' + esc(url) + '</span></td>' +
-           '<td class="num">' + size(f.size) + '</td>' +
-           '<td class="num">' + date(f.mtime) + '</td>' +
+           '<td class="num size">' + size(f.size) + '</td>' +
+           '<td class="num date">' + date(f.mtime) + '</td>' +
            '<td class="actions"><button data-copy="' + esc(url) + '">Copia link</button> ' +
            (canDelete ? '<button class="del" data-del="' + esc(f.name) + '">Elimina</button>' : '') +
            '</td></tr>';
